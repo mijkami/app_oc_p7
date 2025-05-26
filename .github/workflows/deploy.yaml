@@ -8,7 +8,7 @@ env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/user-api
   GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/streamlit-app
-  REGION: ${{ vars.CLUSTER_ZONE }} 
+  REGION: ${{ vars.CLUSTER_ZONE }}
 
 jobs:
   setup-build-publish-deploy:
@@ -70,7 +70,8 @@ jobs:
 
     - name: Create .env file for Streamlit
       run: |
-        echo "API_BASE_URL=${{ env.API_URL }}" > ./app_streamlit/.env
+        echo "API_URL=${{ env.API_URL }}" > ./app_streamlit/.env
+        cat ./app_streamlit/.env  # Affiche le contenu du fichier .env pour vérification
 
     - name: Deploy Streamlit App to Cloud Run
       run: |
