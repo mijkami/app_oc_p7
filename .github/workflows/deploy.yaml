@@ -1,52 +1,26 @@
-name: CI/CD Pipeline
+name: Test Google Cloud Login
 
 on:
   push:
     branches: [ main ]
 
-env:
-  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-  GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/app-oc-p7-api
-  GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/app-oc-p7-streamlit
-  GCR_CREDENTIALS: ${{ secrets.GCP_SA_KEY }}
-
 jobs:
-  setup-build-publish-deploy:
-    name: Setup, Build, Publish, and Deploy
+  test-gcloud-login:
+    name: Test Google Cloud Login
     runs-on: ubuntu-latest
 
     steps:
     - name: Checkout
       uses: actions/checkout@v3
 
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v2
-
-    - name: Login to Google Container Registry
-      uses: docker/login-action@v2
+    - name: Set up Google Cloud SDK
+      uses: google-github-actions/setup-gcloud@v1
       with:
-        registry: gcr.io
-        username: _json_key
-        password: ${{ secrets.GCP_SA_KEY }}
+        project_id: ${{ secrets.GCP_PROJECT_ID }}
+        service_account_key: ${{ secrets.GCP_SA_KEY_BASE64 }}
+        export_default_credentials: true
 
-    - name: Build and push API image
-      uses: docker/build-push-action@v3
-      with:
-        context: ./app_API
-        push: true
-        tags: ${{ env.GCR_IMAGE_API }}:latest
-
-    - name: Build and push Streamlit image
-      uses: docker/build-push-action@v3
-      with:
-        context: ./app_streamlit
-        push: true
-        tags: ${{ env.GCR_IMAGE_STREAMLIT }}:latest
-
-    - name: Deploy to Google Cloud
+    - name: Test Google Cloud Login
       run: |
-        echo "${{ secrets.GCP_SA_KEY }}" > key.json
-        gcloud auth activate-service-account --key-file=key.json
-        gcloud config set project ${{ secrets.GCP_PROJECT_ID }}
-        gcloud container clusters get-credentials your-cluster-name --zone your-zone
-        kubectl apply -f kubernetes-deployment.yml
+        gcloud auth list
+        gcloud config list
