@@ -59,12 +59,14 @@ jobs:
         tags: ${{ env.GCR_IMAGE_STREAMLIT }}:latest
 
     - name: Deploy API to Cloud Run
+      id: deploy-api
       run: |
         gcloud run deploy user-api \
           --image ${{ env.GCR_IMAGE_API }}:latest \
           --platform managed \
           --region ${{ env.REGION }} \
           --allow-unauthenticated
+        echo "API_URL=$(gcloud run services describe user-api --platform managed --region ${{ env.REGION }} --format 'value(status.url)')" >> $GITHUB_ENV
 
     - name: Deploy Streamlit App to Cloud Run
       run: |
@@ -72,4 +74,5 @@ jobs:
           --image ${{ env.GCR_IMAGE_STREAMLIT }}:latest \
           --platform managed \
           --region ${{ env.REGION }} \
-          --allow-unauthenticated
+          --allow-unauthenticated \
+          --set-env-vars API_URL=${{ env.API_URL }}

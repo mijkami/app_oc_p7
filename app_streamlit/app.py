@@ -6,10 +6,14 @@ import shap
 from io import BytesIO
 import numpy as np
 
+from dotenv import load_dotenv
+import os
+
 
 # Configuration de l'API
 #API_BASE_URL = "http://127.0.0.1:8000/"
-API_BASE_URL = "http://api:8000/"
+load_dotenv()
+API_BASE_URL = os.getenv('API_URL')
 
 # Fonction pour récupérer les données de l'API
 def fetch_data(endpoint):

@@ -10,7 +10,7 @@ streamlit run app.py
 # création submodule référencé dans le repo principal :
 cd openclassrooms/projets/projet_7
 git rm -r --cached app_API
-cd app_API
+cd app_APIgi
 git init
 git add .
 git commit -m "Initial commit"

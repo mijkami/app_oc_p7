@@ -1,15 +1,21 @@
+version: '3.8'
+
 services:
   api:
     build: ./app_API
     ports:
       - "8000:8000"
+    environment:
+      - ENV_VAR=value
     networks:
       - my_network
 
-  streamlit:
+  streamlit-app:
     build: ./app_streamlit
     ports:
-      - "80:8501" # port 8051 de streamlit mappé pour port externe 80
+      - "8501:8501"
+    environment:
+      - API_URL=http://api:8000/
     depends_on:
       - api
     networks:
