@@ -240,5 +240,3 @@ if st.session_state.prediction_done:
         ax.set_title(f"Distribution de {var}")  # Ajouter un titre à chaque graphique
         dist_cols[i % 2].pyplot(fig)
         plt.close(fig)  # Fermer la figure après utilisation
-
-
