@@ -6,6 +6,8 @@ import shap
 from pydantic import BaseModel
 from typing import List
 import traceback
+import uvicorn
+
 try:
     from .config import optimal_threshold
 except ImportError:
@@ -254,3 +256,8 @@ async def predict(query: QueryData):
         # Log the full traceback for debugging
         traceback.print_exc()
         return {"error": str(e)}
+    
+    
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", 8080))
+    uvicorn.run(app, host="0.0.0.0", port=port)
