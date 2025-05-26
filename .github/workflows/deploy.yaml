@@ -8,7 +8,7 @@ env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/user-api
   GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/streamlit-app
-  REGION: us-central1
+  REGION: ${{ secrets.CLUSTER_ZONE }}
 
 jobs:
   setup-build-publish-deploy:
