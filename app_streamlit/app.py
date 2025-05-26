@@ -9,9 +9,7 @@ import numpy as np
 from dotenv import load_dotenv
 import os
 
-
 # Configuration de l'API
-#API_BASE_URL = "http://127.0.0.1:8000/"
 load_dotenv()
 API_BASE_URL = os.getenv('API_URL')
 
@@ -27,7 +25,6 @@ def fetch_data(endpoint):
 # Fonction pour récupérer les données SHAP d'un utilisateur
 def fetch_shap_data(sk_id_curr):
     try:
-        # Envoyer une requête POST avec le SK_ID_CURR
         response = requests.post(f"{API_BASE_URL}shap", json={"SK_ID_CURR": int(sk_id_curr)})
         if response.status_code == 200:
             return response.json()
@@ -68,20 +65,10 @@ if data is not None:
 # Interface utilisateur
 st.title("Dashboard Client")
 
-# Initialiser l'état de la session
-if 'current_sk_id_curr' not in st.session_state:
-    st.session_state.current_sk_id_curr = None
-    st.session_state.prediction_done = False
-    st.session_state.shap_by_input_data = None
 
 # Sélection de l'utilisateur
 sk_id_curr = st.selectbox("Sélectionnez un ID client", df["SK_ID_CURR"].unique())
 
-# Réinitialiser l'état de la session si l'ID client change
-if st.session_state.current_sk_id_curr != sk_id_curr:
-    st.session_state.current_sk_id_curr = sk_id_curr
-    st.session_state.prediction_done = False
-    st.session_state.shap_by_input_data = None
 
 # Chargement des données de l'utilisateur sélectionné
 user_data = df[df["SK_ID_CURR"] == sk_id_curr].iloc[0]
@@ -131,10 +118,7 @@ if st.button("Lancer la prédiction"):
     binary_prediction_label = "crédit refusé" if binary_prediction == 0 else "crédit validé"
     color = "red" if binary_prediction == 0 else "green"
     st.markdown(f"Décision finale de crédit : <span style='color:{color};'>{binary_prediction_label}</span> (seuil optimal : {optimal_threshold_percent}%)", unsafe_allow_html=True)
- 
 
-    # Stocker l'état de la prédiction
-    st.session_state.prediction_done = True
 
     # Appeler /shap_by_input si les champs modifiables sont affichés
     if show_fields:
@@ -142,45 +126,41 @@ if st.button("Lancer la prédiction"):
         if shap_by_input_data is not None:
             st.session_state.shap_by_input_data = shap_by_input_data
 
-# Affichage des données SHAP et des distributions des variables uniquement après la prédiction
-if st.session_state.prediction_done:
-    # Affichage des données SHAP
-    st.subheader("Importance des variables client (SHAP)")
-    if show_fields and st.session_state.shap_by_input_data is not None:
-        shap_data = st.session_state.shap_by_input_data
-    else:
-        shap_data = fetch_shap_data(sk_id_curr)
+# Affichage des données SHAP
+st.subheader("Importance des variables client (SHAP)")
+if show_fields is not None:
+    shap_data = fetch_shap_data(sk_id_curr)
 
-    if shap_data is not None:
-        # Extraire les valeurs SHAP et les noms des caractéristiques
-        shap_values = np.array([list(shap_data[0].values())])
-        feature_names = list(shap_data[0].keys())
-        expected_values = np.zeros(len(feature_names))  # Vous pouvez remplacer cela par les valeurs de base réelles si disponibles
+if shap_data is not None:
+    # Extraire les valeurs SHAP et les noms des caractéristiques
+    shap_values = np.array([list(shap_data[0].values())])
+    feature_names = list(shap_data[0].keys())
+    expected_values = np.zeros(len(feature_names))  # Vous pouvez remplacer cela par les valeurs de base réelles si disponibles
 
-        # Créer un objet Explanation de SHAP
-        expl = shap.Explanation(values=shap_values,
-                                base_values=expected_values,
-                                feature_names=feature_names)
+    # Créer un objet Explanation de SHAP
+    expl = shap.Explanation(values=shap_values,
+                            base_values=expected_values,
+                            feature_names=feature_names)
 
-        # Visualiser les valeurs SHAP
-        fig, ax = plt.subplots()
-        shap.plots.bar(expl, show=False)
-        st.pyplot(fig)
+    # Visualiser les valeurs SHAP
+    fig, ax = plt.subplots()
+    shap.plots.bar(expl, show=False)
+    st.pyplot(fig)
 
-        # Ajouter un toggle pour afficher ou cacher l'intégralité du SHAP
-        show_full_shap = st.checkbox("Afficher l'intégralité du SHAP", key="show_full_shap")
+    # Ajouter un toggle pour afficher ou cacher l'intégralité du SHAP
+    show_full_shap = st.checkbox("Afficher l'intégralité du SHAP", key="show_full_shap")
 
-        if show_full_shap:
-            # Assurez-vous que les dimensions des matrices shap_values et user_data correspondent
-            user_data_df = user_data.to_frame().T[feature_names]
-            plt.figure()
-            shap.summary_plot(shap_values, user_data_df, plot_type="bar")
-            st.pyplot(plt.gcf())
-            plt.close()
+    if show_full_shap:
+        # Assurez-vous que les dimensions des matrices shap_values et user_data correspondent
+        user_data_df = user_data.to_frame().T[feature_names]
+        plt.figure()
+        shap.summary_plot(shap_values, user_data_df, plot_type="bar")
+        st.pyplot(plt.gcf())
+        plt.close()
 
-        # Trier les variables par importance SHAP
-        shap_importance = pd.Series(shap_values[0], index=feature_names).abs().sort_values(ascending=False)
-        top_variables = shap_importance.index.tolist()
+    # Trier les variables par importance SHAP
+    shap_importance = pd.Series(shap_values[0], index=feature_names).abs().sort_values(ascending=False)
+    top_variables = shap_importance.index.tolist()
 
     # Calculer la médiane et la distance à la médiane
     median = df.median()
