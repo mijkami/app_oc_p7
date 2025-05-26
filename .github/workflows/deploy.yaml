@@ -8,6 +8,7 @@ env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/user-api
   GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/streamlit-app
+  REGION: us-central1
 
 jobs:
   setup-build-publish-deploy:
@@ -57,19 +58,18 @@ jobs:
         push: true
         tags: ${{ env.GCR_IMAGE_STREAMLIT }}:latest
 
-    - name: Create Kubernetes Secret for GCR
+    - name: Deploy API to Cloud Run
       run: |
-        kubectl create secret docker-registry gcr-json-key \
-          --docker-server=gcr.io \
-          --docker-username=_json_key \
-          --docker-password="${{ secrets.GCP_SA_KEY }}" \
-          --docker-email="${{ secrets.EMAIL }}" \
-          --dry-run=client -o yaml | kubectl apply -f -
+        gcloud run deploy user-api \
+          --image ${{ env.GCR_IMAGE_API }}:latest \
+          --platform managed \
+          --region ${{ env.REGION }} \
+          --allow-unauthenticated
 
-    - name: Deploy to Google Cloud
+    - name: Deploy Streamlit App to Cloud Run
       run: |
-        gcloud auth list
-        gcloud config list
-        gcloud container clusters get-credentials ${{ secrets.CLUSTER_NAME }} --zone ${{ secrets.CLUSTER_ZONE }}
-        kubectl apply -f k8s/deployment.yaml
-        kubectl apply -f k8s/service.yaml
+        gcloud run deploy streamlit-app \
+          --image ${{ env.GCR_IMAGE_STREAMLIT }}:latest \
+          --platform managed \
+          --region ${{ env.REGION }} \
+          --allow-unauthenticated
