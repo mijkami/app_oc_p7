@@ -57,6 +57,15 @@ jobs:
         push: true
         tags: ${{ env.GCR_IMAGE_STREAMLIT }}:latest
 
+    - name: Create Kubernetes Secret for GCR
+      run: |
+        kubectl create secret docker-registry gcr-json-key \
+          --docker-server=gcr.io \
+          --docker-username=_json_key \
+          --docker-password="${{ secrets.GCP_SA_KEY }}" \
+          --docker-email="${{ secrets.EMAIL }}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+
     - name: Deploy to Google Cloud
       run: |
         gcloud auth list
