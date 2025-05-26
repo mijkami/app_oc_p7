@@ -66,12 +66,11 @@ jobs:
           --platform managed \
           --region ${{ env.REGION }} \
           --allow-unauthenticated
-        echo "API_URL=$(gcloud run services describe user-api --platform managed --region ${{ env.REGION }} --format 'value(status.url)')" >> $GITHUB_ENV
+              echo "API_URL=${{ env.API_URL }}" >> $GITHUB_ENV
 
     - name: Create .env file for Streamlit
       run: |
-        echo "API_URL=${{ env.API_URL }}" > ./app_streamlit/.env
-        cat ./app_streamlit/.env  # Affiche le contenu du fichier .env pour vérification
+        echo "API_BASE_URL=${{ env.API_URL }}" > ./app_streamlit/.env
 
     - name: Deploy Streamlit App to Cloud Run
       run: |
