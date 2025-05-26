@@ -16,11 +16,11 @@ jobs:
           echo "Username is set: ${{ vars.DOCKERHUB_USERNAME != '' }}"
           echo "Password is set: ${{ secrets.DOCKERHUB_TOKEN != '' }}"
           echo "Username: ${{ vars.DOCKERHUB_USERNAME }}"
-          # Utilisez une condition pour vérifier la longueur du token
-          if [ -n "${{ secrets.DOCKERHUB_TOKEN }}" ]; then
-            echo "Password length is greater than 0"
+          # Vérifiez si le token est défini
+          if [ -z "${{ secrets.DOCKERHUB_TOKEN }}" ]; then
+            echo "Password is not set"
           else
-            echo "Password length is 0"
+            echo "Password is set"
           fi
       -
         name: Login to Docker Hub
