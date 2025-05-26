@@ -8,7 +8,7 @@ env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/user-api
   GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/streamlit-app
-  REGION: ${{ secrets.CLUSTER_ZONE }}
+  REGION: ${{ vars.CLUSTER_ZONE }} 
 
 jobs:
   setup-build-publish-deploy:
@@ -67,6 +67,10 @@ jobs:
           --region ${{ env.REGION }} \
           --allow-unauthenticated
         echo "API_URL=$(gcloud run services describe user-api --platform managed --region ${{ env.REGION }} --format 'value(status.url)')" >> $GITHUB_ENV
+
+    - name: Create .env file for Streamlit
+      run: |
+        echo "API_BASE_URL=${{ env.API_URL }}" > ./app_streamlit/.env
 
     - name: Deploy Streamlit App to Cloud Run
       run: |
