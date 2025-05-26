@@ -16,7 +16,7 @@ jobs:
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v2
-
+    
     - name: Debug secrets and variables
       run: |
         echo "Username is set: ${{ vars.DOCKERHUB_USERNAME != '' }}"
