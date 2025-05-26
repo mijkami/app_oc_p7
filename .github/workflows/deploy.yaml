@@ -8,8 +8,6 @@ env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/user-api
   GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/streamlit-app
-  CLUSTER_NAME: your-cluster-name
-  CLUSTER_ZONE: your-zone
 
 jobs:
   setup-build-publish-deploy:
@@ -63,6 +61,6 @@ jobs:
       run: |
         gcloud auth list
         gcloud config list
-        gcloud container clusters get-credentials ${{ env.CLUSTER_NAME }} --zone ${{ env.CLUSTER_ZONE }}
+        gcloud container clusters get-credentials ${{ secrets.CLUSTER_NAME }} --zone ${{ secrets.CLUSTER_ZONE }}
         kubectl apply -f k8s/deployment.yaml
         kubectl apply -f k8s/service.yaml
