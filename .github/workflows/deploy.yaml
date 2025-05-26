@@ -8,7 +8,7 @@ env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/user-api
   GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/streamlit-app
-  REGION: ${{ secrets.CLUSTER_ZONE }}
+  REGION: ${{ secrets.CLUSTER_ZONE }}  # Utilisez le secret CLUSTER_ZONE pour la région
 
 jobs:
   setup-build-publish-deploy:
