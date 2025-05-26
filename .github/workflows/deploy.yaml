@@ -6,8 +6,8 @@ on:
 
 env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-  GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/oc-p7-api
-  GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/oc-p7-streamlit
+  GCR_IMAGE_API: gcr.io/${{ secrets.GCP_PROJECT_ID }}/user-api
+  GCR_IMAGE_STREAMLIT: gcr.io/${{ secrets.GCP_PROJECT_ID }}/streamlit-app
 
 jobs:
   setup-build-publish-deploy:
