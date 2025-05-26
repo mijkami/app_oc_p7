@@ -9,7 +9,7 @@ services:
   streamlit:
     build: ./app_streamlit
     ports:
-      - "8501:8501"
+      - "80:8501" # port 8051 de streamlit mappé pour port externe 80
     depends_on:
       - api
     networks:
