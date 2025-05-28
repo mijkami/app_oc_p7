@@ -79,4 +79,5 @@ jobs:
           --platform managed \
           --region ${{ env.REGION }} \
           --allow-unauthenticated \
+          --memory 2Gi \
           --set-env-vars API_URL=${{ vars.API_URL }}

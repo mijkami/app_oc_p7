@@ -5,7 +5,6 @@ import matplotlib.pyplot as plt
 import shap
 from io import BytesIO
 import numpy as np
-
 from dotenv import load_dotenv
 import os
 
@@ -13,7 +12,8 @@ import os
 load_dotenv()
 API_BASE_URL = os.getenv('API_URL')
 
-# Fonction pour récupérer les données de l'API
+# Cache pour les données de l'API
+@st.cache_data
 def fetch_data(endpoint):
     response = requests.get(f"{API_BASE_URL}{endpoint}")
     if response.status_code == 200:
@@ -22,7 +22,8 @@ def fetch_data(endpoint):
         st.error("Erreur lors de la récupération des données")
         return None
 
-# Fonction pour récupérer les données SHAP d'un utilisateur
+# Cache pour les données SHAP
+@st.cache_data
 def fetch_shap_data(sk_id_curr):
     try:
         response = requests.post(f"{API_BASE_URL}shap", json={"SK_ID_CURR": int(sk_id_curr)})
@@ -35,20 +36,8 @@ def fetch_shap_data(sk_id_curr):
         st.error(f"Exception lors de la récupération des données SHAP: {e}")
         return None
 
-# Fonction pour récupérer les données SHAP avec données d'entrée modifiées
-def fetch_shap_by_input(data):
-    try:
-        response = requests.post(f"{API_BASE_URL}shap_by_input", json=data)
-        if response.status_code == 200:
-            return response.json()
-        else:
-            st.error(f"Erreur lors de la récupération des données SHAP: {response.status_code} - {response.text}")
-            return None
-    except Exception as e:
-        st.error(f"Exception lors de la récupération des données SHAP: {e}")
-        return None
-
-# Fonction pour faire une prédiction
+# Cache pour les prédictions
+@st.cache_data
 def predict(data):
     response = requests.post(f"{API_BASE_URL}predict", json=data)
     if response.status_code == 200:
