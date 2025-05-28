@@ -35,6 +35,19 @@ def fetch_shap_data(sk_id_curr):
         st.error(f"Exception lors de la récupération des données SHAP: {e}")
         return None
 
+# Fonction pour récupérer les données SHAP avec données d'entrée modifiées
+def fetch_shap_by_input(data):
+    try:
+        response = requests.post(f"{API_BASE_URL}shap_by_input", json=data)
+        if response.status_code == 200:
+            return response.json()
+        else:
+            st.error(f"Erreur lors de la récupération des données SHAP: {response.status_code} - {response.text}")
+            return None
+    except Exception as e:
+        st.error(f"Exception lors de la récupération des données SHAP: {e}")
+        return None
+
 # Fonction pour faire une prédiction
 def predict(data):
     response = requests.post(f"{API_BASE_URL}predict", json=data)
@@ -52,8 +65,20 @@ if data is not None:
 # Interface utilisateur
 st.title("Dashboard Client")
 
+# Initialiser session_state pour stocker les résultats de la prédiction et l'ID client
+if 'prediction' not in st.session_state:
+    st.session_state.prediction = None
+
+if 'current_sk_id_curr' not in st.session_state:
+    st.session_state.current_sk_id_curr = None
+
 # Sélection de l'utilisateur
 sk_id_curr = st.selectbox("Sélectionnez un ID client", df["SK_ID_CURR"].unique())
+
+# Vérifier si l'ID client a changé
+if st.session_state.current_sk_id_curr != sk_id_curr:
+    st.session_state.current_sk_id_curr = sk_id_curr
+    st.session_state.prediction = None  # Réinitialiser les résultats de la prédiction
 
 # Chargement des données de l'utilisateur sélectionné
 user_data = df[df["SK_ID_CURR"] == sk_id_curr].iloc[0]
@@ -79,34 +104,33 @@ if st.button("Lancer la prédiction"):
     if show_fields:
         for i, col in enumerate(df.columns):
             if col != "SK_ID_CURR" and col != "TARGET":
-                # Utiliser une clé unique pour chaque appel de st.text_input
                 updated_user_data[col] = cols[i % 3].text_input(col, user_data[col], key=f"{col}_{i}_pred")
 
-    # Stocker la prédiction dans st.session_state
-    st.session_state.prediction = predict(updated_user_data.to_dict())
+    prediction = predict(updated_user_data.to_dict())
+    st.session_state.prediction = prediction
 
-# Affichage des résultats de prédiction
-if 'prediction' in st.session_state:
+# Affichage de la prédiction initiale du modèle
+if st.session_state.prediction is not None:
     prediction = st.session_state.prediction
-    if prediction is not None:
-        prediction_class = prediction['prediction'][0]
-        prediction_label = "crédit refusé" if prediction_class == 0 else "crédit validé"
-        probabilities = prediction['probabilities'][0]
-        probability_0_percent = round(probabilities[0] * 100, 2)
-        probability_1_percent = round(probabilities[1] * 100, 2)
+    prediction_class = prediction['prediction'][0]
+    prediction_label = "crédit refusé" if prediction_class == 0 else "crédit validé"
+    probabilities = prediction['probabilities'][0]
+    probability_0_percent = round(probabilities[0] * 100, 2)
+    probability_1_percent = round(probabilities[1] * 100, 2)
 
-        if prediction_class == 0:
-            st.markdown(f'Décision initiale du modèle : <span style="color:red;">{prediction_label}</span> (probabilité : {probability_0_percent}%)', unsafe_allow_html=True)
-        else:
-            st.markdown(f'Décision initiale du modèle : <span style="color:green;">{prediction_label}</span> (probabilité : {probability_1_percent}%)', unsafe_allow_html=True)
+    if prediction_class == 0:
+        st.markdown(f'Décision initiale du modèle : <span style="color:red;">{prediction_label}</span> (probabilité : {probability_0_percent}%)', unsafe_allow_html=True)
+    else:
+        st.markdown(f'Décision initiale du modèle : <span style="color:green;">{prediction_label}</span> (probabilité : {probability_1_percent}%)', unsafe_allow_html=True)
 
-        binary_prediction = prediction['binary_predictions'][0]
-        optimal_threshold = prediction['optimal_threshold']
-        optimal_threshold_percent = round(optimal_threshold * 100, 2)
+    # Affichage des informations sur le score métier
+    binary_prediction = prediction['binary_predictions'][0]
+    optimal_threshold = prediction['optimal_threshold']
+    optimal_threshold_percent = round(optimal_threshold * 100, 2)
 
-        binary_prediction_label = "crédit refusé" if binary_prediction == 0 else "crédit validé"
-        color = "red" if binary_prediction == 0 else "green"
-        st.markdown(f"Décision finale de crédit : <span style='color:{color};'>{binary_prediction_label}</span> (seuil optimal : {optimal_threshold_percent}%)", unsafe_allow_html=True)
+    binary_prediction_label = "crédit refusé" if binary_prediction == 0 else "crédit validé"
+    color = "red" if binary_prediction == 0 else "green"
+    st.markdown(f"Décision finale de crédit : <span style='color:{color};'>{binary_prediction_label}</span> (seuil optimal : {optimal_threshold_percent}%)", unsafe_allow_html=True)
 
 # Affichage des données SHAP
 st.subheader("Importance des variables client (SHAP)")
