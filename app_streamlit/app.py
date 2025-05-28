@@ -62,15 +62,15 @@ data = fetch_data("data")
 if data is not None:
     df = pd.read_parquet(BytesIO(data))
 
-# Interface utilisateur
-st.title("Dashboard Client")
-
 # Initialiser session_state pour stocker les résultats de la prédiction et l'ID client
 if 'prediction' not in st.session_state:
     st.session_state.prediction = None
 
 if 'current_sk_id_curr' not in st.session_state:
     st.session_state.current_sk_id_curr = None
+
+# Interface utilisateur
+st.title("Dashboard Client")
 
 # Sélection de l'utilisateur
 sk_id_curr = st.selectbox("Sélectionnez un ID client", df["SK_ID_CURR"].unique())
@@ -134,7 +134,7 @@ if st.session_state.prediction is not None:
     binary_prediction_label = "crédit refusé" if binary_prediction == 0 else "crédit validé"
     color = "red" if binary_prediction == 0 else "green"
     st.markdown(f"Décision finale de crédit : <span style='color:{color};'>{binary_prediction_label}</span> (seuil optimal : {optimal_threshold_percent}%)", unsafe_allow_html=True)
-    
+
 # Affichage des données SHAP
 st.subheader("Importance des variables client (SHAP)")
 if show_fields is not None:
