@@ -14,6 +14,7 @@ load_dotenv()
 API_BASE_URL = os.getenv('API_URL')
 
 # Fonction pour récupérer les données de l'API
+@st.cache_data
 def fetch_data(endpoint):
     response = requests.get(f"{API_BASE_URL}{endpoint}")
     if response.status_code == 200:
@@ -23,6 +24,7 @@ def fetch_data(endpoint):
         return None
 
 # Fonction pour récupérer les données SHAP d'un utilisateur
+@st.cache_data
 def fetch_shap_data(sk_id_curr):
     try:
         response = requests.post(f"{API_BASE_URL}shap", json={"SK_ID_CURR": int(sk_id_curr)})
@@ -36,6 +38,7 @@ def fetch_shap_data(sk_id_curr):
         return None
 
 # Fonction pour récupérer les données SHAP avec données d'entrée modifiées
+@st.cache_data
 def fetch_shap_by_input(data):
     try:
         response = requests.post(f"{API_BASE_URL}shap_by_input", json=data)
@@ -49,6 +52,7 @@ def fetch_shap_by_input(data):
         return None
 
 # Fonction pour faire une prédiction
+@st.cache_data
 def predict(data):
     response = requests.post(f"{API_BASE_URL}predict", json=data)
     if response.status_code == 200:
