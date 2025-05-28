@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import shap
 from io import BytesIO
 import numpy as np
+import plotly.graph_objects as go
 
 from dotenv import load_dotenv
 import os
@@ -112,6 +113,7 @@ if st.button("Lancer la prédiction"):
                     updated_user_data[col] = 0  # Valeur par défaut ou gestion d'erreur)
 
     prediction = predict(updated_user_data.to_dict())
+
     # Affichage de la prédiction initiale du modèle
     prediction_class = prediction['prediction'][0]
     prediction_label = "crédit refusé" if prediction_class == 0 else "crédit validé"
@@ -119,20 +121,52 @@ if st.button("Lancer la prédiction"):
     probability_0_percent = round(probabilities[0] * 100, 2)
     probability_1_percent = round(probabilities[1] * 100, 2)
 
-    if prediction_class == 0:
-        st.markdown(f'Décision initiale du modèle : <span style="color:red;">{prediction_label}</span> (probabilité : {probability_0_percent}%)', unsafe_allow_html=True)
-    else:
-        st.markdown(f'Décision initiale du modèle : <span style="color:green;">{prediction_label}</span> (probabilité : {probability_1_percent}%)', unsafe_allow_html=True)
-
     # Affichage des informations sur le score métier
     binary_prediction = prediction['binary_predictions'][0]
     optimal_threshold = prediction['optimal_threshold']
     optimal_threshold_percent = round(optimal_threshold * 100, 2)
 
+    # Création de la jauge horizontale
+    fig = go.Figure()
+
+    # Ajout de la barre de la jauge
+    fig.add_trace(go.Indicator(
+        mode="gauge+number",
+        value=probability_1_percent if prediction_class == 1 else probability_0_percent,
+        number={'suffix': "%"},
+        gauge={
+            'shape': "bullet",
+            'axis': {'range': [None, 100], 'visible': False},
+            'bar': {'color': "green" if (probability_1_percent if prediction_class == 1 else probability_0_percent) >= optimal_threshold_percent else "yellow" if (probability_1_percent if prediction_class == 1 else probability_0_percent) >= 50 else "red", 'line': {'color': 'black', 'width': 1}},
+            'bgcolor': "lightgrey",
+            'steps': [
+                {'range': [0, 50], 'color': "lightcoral"},
+                {'range': [50, optimal_threshold_percent], 'color': "khaki"},
+                {'range': [optimal_threshold_percent, 100], 'color': "lightgreen"}],
+            'threshold': {
+                'line': {'color': "black", 'width': 2},
+                'thickness': 1,
+                'value': optimal_threshold_percent}
+        },
+        domain={'x': [0.1, 0.9], 'y': [0.3, 0.7]},
+        title={'text': ""}  # Suppression du titre
+    ))
+
+    # Mise en forme de la figure
+    fig.update_layout(height=100, margin=dict(l=20, r=20, t=20, b=20), showlegend=False)
+
+    # Affichage de la jauge dans Streamlit
+    st.plotly_chart(fig)
+
+    # Affichage des labels
+    if prediction_class == 0:
+        st.markdown(f'Décision initiale du modèle : <span style="color:red;">{prediction_label}</span> (probabilité : {probability_0_percent}%)', unsafe_allow_html=True)
+    else:
+        st.markdown(f'Décision initiale du modèle : <span style="color:green;">{prediction_label}</span> (probabilité : {probability_1_percent}%)', unsafe_allow_html=True)
+
     binary_prediction_label = "crédit refusé" if binary_prediction == 0 else "crédit validé"
     color = "red" if binary_prediction == 0 else "green"
     st.markdown(f"Décision finale de crédit : <span style='color:{color};'>{binary_prediction_label}</span> (seuil optimal : {optimal_threshold_percent}%)", unsafe_allow_html=True)
-
 
     # Appeler /shap_by_input si les champs modifiables sont affichés
     if show_fields:
