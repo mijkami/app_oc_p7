@@ -97,17 +97,20 @@ if show_fields:
             # Utilise modulo pour répartir les champs dans les colonnes
             user_data[col] = cols[i % 3].text_input(col, user_data[col], key=f"{col}_{i}")
 
-# Bouton pour lancer la prédiction
-if st.button("Lancer la prédiction"):
-    # Mettre à jour user_data avec les nouvelles valeurs saisies par l'utilisateur
-    updated_user_data = user_data.copy()
-    if show_fields:
-        for i, col in enumerate(df.columns):
-            if col != "SK_ID_CURR" and col != "TARGET":
-                updated_user_data[col] = cols[i % 3].text_input(col, user_data[col], key=f"{col}_{i}_pred")
+# Utilisation de st.form pour encapsuler le bouton de prédiction
+with st.form(key='prediction_form'):
+    submit_button = st.form_submit_button(label='Lancer la prédiction')
 
-    prediction = predict(updated_user_data.to_dict())
-    st.session_state.prediction = prediction
+    if submit_button:
+        # Mettre à jour user_data avec les nouvelles valeurs saisies par l'utilisateur
+        updated_user_data = user_data.copy()
+        if show_fields:
+            for i, col in enumerate(df.columns):
+                if col != "SK_ID_CURR" and col != "TARGET":
+                    updated_user_data[col] = cols[i % 3].text_input(col, user_data[col], key=f"{col}_{i}_pred")
+
+        prediction = predict(updated_user_data.to_dict())
+        st.session_state.prediction = prediction
 
 # Affichage de la prédiction initiale du modèle
 if st.session_state.prediction is not None:
@@ -131,7 +134,7 @@ if st.session_state.prediction is not None:
     binary_prediction_label = "crédit refusé" if binary_prediction == 0 else "crédit validé"
     color = "red" if binary_prediction == 0 else "green"
     st.markdown(f"Décision finale de crédit : <span style='color:{color};'>{binary_prediction_label}</span> (seuil optimal : {optimal_threshold_percent}%)", unsafe_allow_html=True)
-
+    
 # Affichage des données SHAP
 st.subheader("Importance des variables client (SHAP)")
 if show_fields is not None:
