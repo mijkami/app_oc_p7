@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import shap
 from io import BytesIO
 import numpy as np
+
 from dotenv import load_dotenv
 import os
 
@@ -12,8 +13,7 @@ import os
 load_dotenv()
 API_BASE_URL = os.getenv('API_URL')
 
-# Cache pour les données de l'API
-@st.cache_data
+# Fonction pour récupérer les données de l'API
 def fetch_data(endpoint):
     response = requests.get(f"{API_BASE_URL}{endpoint}")
     if response.status_code == 200:
@@ -22,8 +22,7 @@ def fetch_data(endpoint):
         st.error("Erreur lors de la récupération des données")
         return None
 
-# Cache pour les données SHAP
-@st.cache_data
+# Fonction pour récupérer les données SHAP d'un utilisateur
 def fetch_shap_data(sk_id_curr):
     try:
         response = requests.post(f"{API_BASE_URL}shap", json={"SK_ID_CURR": int(sk_id_curr)})
@@ -36,8 +35,20 @@ def fetch_shap_data(sk_id_curr):
         st.error(f"Exception lors de la récupération des données SHAP: {e}")
         return None
 
-# Cache pour les prédictions
-@st.cache_data
+# Fonction pour récupérer les données SHAP avec données d'entrée modifiées
+def fetch_shap_by_input(data):
+    try:
+        response = requests.post(f"{API_BASE_URL}shap_by_input", json=data)
+        if response.status_code == 200:
+            return response.json()
+        else:
+            st.error(f"Erreur lors de la récupération des données SHAP: {response.status_code} - {response.text}")
+            return None
+    except Exception as e:
+        st.error(f"Exception lors de la récupération des données SHAP: {e}")
+        return None
+
+# Fonction pour faire une prédiction
 def predict(data):
     response = requests.post(f"{API_BASE_URL}predict", json=data)
     if response.status_code == 200:
@@ -51,23 +62,13 @@ data = fetch_data("data")
 if data is not None:
     df = pd.read_parquet(BytesIO(data))
 
-# Initialiser session_state pour stocker les résultats de la prédiction et l'ID client
-if 'prediction' not in st.session_state:
-    st.session_state.prediction = None
-
-if 'current_sk_id_curr' not in st.session_state:
-    st.session_state.current_sk_id_curr = None
-
 # Interface utilisateur
 st.title("Dashboard Client")
+
 
 # Sélection de l'utilisateur
 sk_id_curr = st.selectbox("Sélectionnez un ID client", df["SK_ID_CURR"].unique())
 
-# Vérifier si l'ID client a changé
-if st.session_state.current_sk_id_curr != sk_id_curr:
-    st.session_state.current_sk_id_curr = sk_id_curr
-    st.session_state.prediction = None  # Réinitialiser les résultats de la prédiction
 
 # Chargement des données de l'utilisateur sélectionné
 user_data = df[df["SK_ID_CURR"] == sk_id_curr].iloc[0]
@@ -84,26 +85,34 @@ if show_fields:
     for i, col in enumerate(df.columns):
         if col != "SK_ID_CURR" and col != "TARGET":
             # Utilise modulo pour répartir les champs dans les colonnes
-            user_data[col] = cols[i % 3].text_input(col, user_data[col], key=f"{col}_{i}")
+            input_value = cols[i % 3].text_input(col, str(user_data[col]), key=f"{col}_{i}")
 
-# Utilisation de st.form pour encapsuler le bouton de prédiction
-with st.form(key='prediction_form'):
-    submit_button = st.form_submit_button(label='Lancer la prédiction')
+            # Validation pour s'assurer que l'entrée est numérique
+            try:
+                user_data[col] = float(input_value)
+            except ValueError:
+                st.error(f"Veuillez entrer une valeur numérique pour {col}.")
+                user_data[col] = 0  # Valeur par défaut ou gestion d'erreur
 
-    if submit_button:
-        # Mettre à jour user_data avec les nouvelles valeurs saisies par l'utilisateur
-        updated_user_data = user_data.copy()
-        if show_fields:
-            for i, col in enumerate(df.columns):
-                if col != "SK_ID_CURR" and col != "TARGET":
-                    updated_user_data[col] = cols[i % 3].text_input(col, user_data[col], key=f"{col}_{i}_pred")
+# Bouton pour lancer la prédiction
+if st.button("Lancer la prédiction"):
+    # Mettre à jour user_data avec les nouvelles valeurs saisies par l'utilisateur
+    updated_user_data = user_data.copy()
+    if show_fields:
+        for i, col in enumerate(df.columns):
+            if col != "SK_ID_CURR" and col != "TARGET":
+                # Utiliser une clé unique pour chaque appel de st.text_input
+                input_value = cols[i % 3].text_input(col, str(user_data[col]), key=f"{col}_{i}_pred")
 
-        prediction = predict(updated_user_data.to_dict())
-        st.session_state.prediction = prediction
+                # Validation pour s'assurer que l'entrée est numérique
+                try:
+                    updated_user_data[col] = float(input_value)
+                except ValueError:
+                    st.error(f"Veuillez entrer une valeur numérique pour {col}.")
+                    updated_user_data[col] = 0  # Valeur par défaut ou gestion d'erreur)
 
-# Affichage de la prédiction initiale du modèle
-if st.session_state.prediction is not None:
-    prediction = st.session_state.prediction
+    prediction = predict(updated_user_data.to_dict())
+    # Affichage de la prédiction initiale du modèle
     prediction_class = prediction['prediction'][0]
     prediction_label = "crédit refusé" if prediction_class == 0 else "crédit validé"
     probabilities = prediction['probabilities'][0]
@@ -123,6 +132,13 @@ if st.session_state.prediction is not None:
     binary_prediction_label = "crédit refusé" if binary_prediction == 0 else "crédit validé"
     color = "red" if binary_prediction == 0 else "green"
     st.markdown(f"Décision finale de crédit : <span style='color:{color};'>{binary_prediction_label}</span> (seuil optimal : {optimal_threshold_percent}%)", unsafe_allow_html=True)
+
+
+    # Appeler /shap_by_input si les champs modifiables sont affichés
+    if show_fields:
+        shap_by_input_data = fetch_shap_by_input(updated_user_data.to_dict())
+        if shap_by_input_data is not None:
+            st.session_state.shap_by_input_data = shap_by_input_data
 
 # Affichage des données SHAP
 st.subheader("Importance des variables client (SHAP)")
