@@ -21,14 +21,16 @@ DATA_TEST_PATH = os.getenv('DATA_TEST_PATH', 'data/test_df_cleaned.parquet.gzip'
 # Utilisez os.path pour construire le chemin absolu
 base_dir = os.path.dirname(os.path.abspath(__file__))
 model_path = os.path.join(base_dir, MODEL_PATH)
+data_path = os.path.join(base_dir, '..', DATA_PATH)
+data_test_path = os.path.join(base_dir, '..', DATA_TEST_PATH)
 
 # Charger le modèle
 with open(model_path, 'rb') as file:
     model = pickle.load(file)
     
 # Charger les données
-data = pd.read_parquet(DATA_PATH)
-data_test = pd.read_parquet(DATA_TEST_PATH)
+data = pd.read_parquet(data_path)
+data_test = pd.read_parquet(data_test_path)
 
 # Initialiser l'application FastAPI
 app = FastAPI()
