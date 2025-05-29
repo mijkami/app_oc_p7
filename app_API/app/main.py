@@ -14,7 +14,7 @@ except ImportError:
     from config import optimal_threshold
 
 # Charger les variables d'environnement
-MODEL_PATH = os.getenv('MODEL_PATH', 'app/model.pkl')
+MODEL_PATH = os.getenv('MODEL_PATH', 'model.pkl')
 DATA_PATH = os.getenv('DATA_PATH', 'data/data.parquet.gzip')
 DATA_TEST_PATH = os.getenv('DATA_TEST_PATH', 'data/test_df_cleaned.parquet.gzip')
 
