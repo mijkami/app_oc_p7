@@ -1,28 +1,22 @@
-# Utiliser une image de base Python
 FROM python:3.9
 
-# Définir le répertoire de travail
 WORKDIR /app
 
-# Copier les fichiers de dépendances
+# Copiez d'abord le fichier requirements.txt et installez les dépendances
 COPY ./app/requirements.txt /app/requirements.txt
-
-# Installer les dépendances
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copier le reste de l'application
+# Copiez le reste de l'application
 COPY ./app /app
+COPY ./data /app/data
 
-# Copier le fichier de données
-COPY ./data/data.parquet.gzip /app/data/data.parquet.gzip
-COPY ./data/test_df_cleaned.parquet.gzip /app/data/test_df_cleaned.parquet.gzip
-
+# Définissez les variables d'environnement
 ENV MODEL_PATH=/app/model.pkl
-ENV DATA_PATH=/app/data/data.parquet.gzip
-ENV DATA_TEST_PATH=/app/data/test_df_cleaned.parquet.gzip
+ENV DATA_PATH=data/data.parquet.gzip
+ENV DATA_TEST_PATH=data/test_df_cleaned.parquet.gzip
 ENV PORT=8080
 
-# Exposer le port
+# Exposez le port
 EXPOSE $PORT
 
 # Commande pour exécuter l'application

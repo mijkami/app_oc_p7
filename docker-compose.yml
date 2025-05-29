@@ -19,6 +19,15 @@ services:
     networks:
       - my_network
 
+  test:
+    build: ./app_API
+    command: pytest -v tests/
+    volumes:
+      - ./app_API:/app
+      - ./app_API/app/model.pkl:/app/model.pkl
+    networks:
+      - my_network
+
 networks:
   my_network:
     driver: bridge

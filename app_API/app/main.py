@@ -18,8 +18,12 @@ MODEL_PATH = os.getenv('MODEL_PATH', 'app/model.pkl')
 DATA_PATH = os.getenv('DATA_PATH', 'data/data.parquet.gzip')
 DATA_TEST_PATH = os.getenv('DATA_TEST_PATH', 'data/test_df_cleaned.parquet.gzip')
 
+# Utilisez os.path pour construire le chemin absolu
+base_dir = os.path.dirname(os.path.abspath(__file__))
+model_path = os.path.join(base_dir, MODEL_PATH)
+
 # Charger le modèle
-with open(MODEL_PATH, 'rb') as file:
+with open(model_path, 'rb') as file:
     model = pickle.load(file)
     
 # Charger les données
