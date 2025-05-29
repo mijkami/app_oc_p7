@@ -126,18 +126,23 @@ if st.button("Lancer la prédiction"):
     optimal_threshold = prediction['optimal_threshold']
     optimal_threshold_percent = round(optimal_threshold * 100, 2)
 
+    # Calcul du pourcentage de crédit validé
+    credit_approved_percentage = probability_1_percent if binary_prediction == 1 else 100 - probability_0_percent
+
+
+    st.caption("Taux d'acceptation")
     # Création de la jauge horizontale
     fig = go.Figure()
 
     # Ajout de la barre de la jauge
     fig.add_trace(go.Indicator(
         mode="gauge+number",
-        value=probability_1_percent if prediction_class == 1 else probability_0_percent,
+        value=credit_approved_percentage,
         number={'suffix': "%"},
         gauge={
             'shape': "bullet",
             'axis': {'range': [None, 100], 'visible': False},
-            'bar': {'color': "green" if (probability_1_percent if prediction_class == 1 else probability_0_percent) >= optimal_threshold_percent else "yellow" if (probability_1_percent if prediction_class == 1 else probability_0_percent) >= 50 else "red", 'line': {'color': 'black', 'width': 1}},
+            'bar': {'color': "green" if credit_approved_percentage >= optimal_threshold_percent else "yellow" if credit_approved_percentage >= 50 else "red", 'line': {'color': 'black', 'width': 1}},
             'bgcolor': "lightgrey",
             'steps': [
                 {'range': [0, 50], 'color': "lightcoral"},
@@ -167,12 +172,6 @@ if st.button("Lancer la prédiction"):
     binary_prediction_label = "crédit refusé" if binary_prediction == 0 else "crédit validé"
     color = "red" if binary_prediction == 0 else "green"
     st.markdown(f"Décision finale de crédit : <span style='color:{color};'>{binary_prediction_label}</span> (seuil optimal : {optimal_threshold_percent}%)", unsafe_allow_html=True)
-
-    # Appeler /shap_by_input si les champs modifiables sont affichés
-    if show_fields:
-        shap_by_input_data = fetch_shap_by_input(updated_user_data.to_dict())
-        if shap_by_input_data is not None:
-            st.session_state.shap_by_input_data = shap_by_input_data
 
 # Affichage des données SHAP
 st.subheader("Importance des variables client (SHAP)")
