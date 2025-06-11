@@ -22,3 +22,4 @@ gcloud run services list --platform managed
 gcloud beta run services add-iam-policy-binding --region=europe-west9 --member=allUsers --role=roles/run.invoker user-api
 gcloud beta run services add-iam-policy-binding --region=europe-west9 --member=allUsers --role=roles/run.invoker streamlit-app
 
+
